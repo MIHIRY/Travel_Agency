@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Review trip #{{ trip.group_id }} - Travel Agency{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Review trip #{{ trip.group_id }}</h2>
+  <p class="meta">{{ trip.destination }} &middot; {{ trip.start_date }} to {{ trip.end_date }}</p>
+
+  <form method="POST" action="{{ url_for('review_new', group_id=trip.group_id, email=email) }}">
+
+    <h3 style="margin-top: 1.2rem;">What are you reviewing?</h3>
+    {% if accoms %}
+      <p class="meta" style="margin-top: 0.5rem;">Stay</p>
+      {% for a in accoms %}
+        <div class="option">
+          <label>
+            <input type="radio" name="target" value="accommodation:{{ a.accommodation_id }}" required>
+            <div style="flex: 1;"><strong>{{ a.name }}</strong> &middot; {{ a.type }}</div>
+            <span class="price">Hotel</span>
+          </label>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% if transports %}
+      <p class="meta" style="margin-top: 1rem;">Transport</p>
+      {% for t in transports %}
+        <div class="option">
+          <label>
+            <input type="radio" name="target" value="transportation:{{ t.transportation_id }}" required>
+            <div style="flex: 1;">
+              <strong>{{ t.type }}</strong>
+              {% if t.carrier %} &middot; {{ t.carrier }} {{ t.flight_number }}{% endif %}
+              {% if t.cruise_number %} &middot; {{ t.cruise_number }}{% endif %}
+              {% if t.car_type %} &middot; {{ t.car_type }}{% endif %}
+            </div>
+            <span class="price">Transport</span>
+          </label>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% if not accoms and not transports %}
+      <p class="meta">Nothing on this trip is reviewable.</p>
+    {% endif %}
+
+    <h3 style="margin-top: 1.6rem;">Your rating</h3>
+    <div class="grid grid-2">
+      <div>
+        <label>Rating (1 to 5)</label>
+        <select name="rating" required>
+          <option value="">Pick one</option>
+          <option value="5">5 — Excellent</option>
+          <option value="4">4 — Good</option>
+          <option value="3">3 — Average</option>
+          <option value="2">2 — Below average</option>
+          <option value="1">1 — Poor</option>
+        </select>
+      </div>
+    </div>
+
+    <label>Review (optional)</label>
+    <textarea name="review_text" rows="4" placeholder="What stood out, good or bad?"></textarea>
+
+    <div style="text-align: right; margin-top: 1.6rem;">
+      <a href="{{ url_for('reviews', email=email) }}" class="btn btn-secondary">Cancel</a>
+      <button type="submit">Post review</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

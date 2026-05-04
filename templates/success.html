@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Booking #{{ trip.group_id }} - Travel Agency{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Trip #{{ trip.group_id }} confirmed</h1>
+  <p>{{ trip.source }} to {{ trip.destination }} &middot; {{ trip.start_date }} to {{ trip.end_date }} &middot; {{ trip.size }} traveler(s) &middot; {{ trip.purpose }}</p>
+</section>
+
+<section class="card">
+  <h2>Travelers</h2>
+  <table>
+    <tr><th>Name</th><th>Email</th><th>Ticket</th></tr>
+    {% for p in passengers %}
+      <tr>
+        <td>{{ p.name }}</td>
+        <td>{{ p.email }}</td>
+        <td>{{ p.ticket_number }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+</section>
+
+{% if transports %}
+<section class="card">
+  <h2>Transport</h2>
+  {% for t in transports %}
+    <div style="display:flex; justify-content:space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border);">
+      <div>
+        <strong>Leg {{ t.leg_order }} &middot; {{ t.type }}</strong>
+        {% if t.carrier %} &middot; {{ t.carrier }} {{ t.flight_number }}{% endif %}
+        {% if t.cruise_number %} &middot; {{ t.cruise_number }}{% endif %}
+        {% if t.car_type %} &middot; {{ t.car_type }} ({{ t.rental_days }} day(s)){% endif %}
+        {% if t.travel_class %} &middot; {{ t.travel_class }}{% endif %}
+        {% if t.departure_time %}<div class="meta">{{ t.departure_time.strftime('%b %d, %Y %H:%M') }}</div>{% endif %}
+      </div>
+      <span class="price">${{ "%.2f"|format(t.fare) }}</span>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if hotels %}
+<section class="card">
+  <h2>Accommodation</h2>
+  {% for h in hotels %}
+    <div style="display:flex; justify-content:space-between; padding: 0.5rem 0;">
+      <div>
+        <strong>{{ h.name }}</strong> &middot; {{ h.type }}
+        <div class="meta">
+          {{ h.check_in }} to {{ h.check_out }} &middot; {{ h.num_rooms }} room(s)
+          {% if h.discount_pct and h.discount_pct > 0 %} &middot; {{ h.discount_pct }}% off{% endif %}
+        </div>
+      </div>
+      <span class="price">${{ "%.2f"|format(h.rate_per_night) }}/night</span>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if activities %}
+<section class="card">
+  <h2>Activities</h2>
+  {% for a in activities %}
+    <div style="display:flex; justify-content:space-between; padding: 0.5rem 0;">
+      <div>
+        <strong>{{ a.name }}</strong> &middot; {{ a.type }}
+        <div class="meta">{{ a.scheduled_date }} &middot; {{ a.num_participants }} participant(s) &middot; {{ a.duration_hours }} hours</div>
+      </div>
+      <span class="price">${{ "%.2f"|format(a.price) }}</span>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Payment</h2>
+  {% for p in payments %}
+    <div style="display:flex; justify-content:space-between; padding: 0.4rem 0;">
+      <div>
+        {{ p.payment_type }}
+        {% if p.card_last4 %} &middot; **** {{ p.card_last4 }} (exp {{ p.expiry_date }}){% endif %}
+        <div class="meta">{{ p.payment_date.strftime('%b %d, %Y') }}</div>
+      </div>
+      <span class="price">${{ "%.2f"|format(p.amount) }}</span>
+    </div>
+  {% endfor %}
+  <hr style="margin: 1rem 0; border-color: var(--border);">
+  <div style="display:flex; justify-content:space-between; font-size: 1.1rem;">
+    <span>Total paid</span>
+    <strong style="color: var(--accent-2);">${{ "%.2f"|format(total_paid) }}</strong>
+  </div>
+</section>
+
+<div class="browse-actions">
+  <a href="{{ url_for('search') }}" class="btn btn-secondary">Plan another trip</a>
+  <a href="{{ url_for('my_bookings', email=passengers[0].email if passengers else '') }}" class="btn">View all my bookings</a>
+</div>
+{% endblock %}

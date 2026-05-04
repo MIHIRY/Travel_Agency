@@ -47,6 +47,12 @@
         <input type="text" name="card_last4" pattern="[0-9]{4}" maxlength="4" placeholder="1234" required>
       </div>
     </div>
+    <div class="grid grid-2">
+      <div>
+        <label>Card expiry (MM/YYYY)</label>
+        <input type="text" name="card_expiry" pattern="(0[1-9]|1[0-2])/20[2-9][0-9]" maxlength="7" placeholder="12/2028" required>
+      </div>
+    </div>
 
     <div style="text-align: right; margin-top: 1.6rem;">
       <a href="{{ url_for('plan') }}" class="btn btn-secondary">Back</a>

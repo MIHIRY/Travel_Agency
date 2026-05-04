@@ -3,7 +3,7 @@
 {% block content %}
 <section class="card">
   <h2>Trips to {{ dest.city }}{% if dest.country %}, {{ dest.country }}{% endif %}</h2>
-  <p class="meta">{{ search.start_date }} to {{ search.end_date }} · {{ search.size }} traveler(s) · {{ search.purpose }}</p>
+  <p class="meta">{{ search.start_date }} to {{ search.end_date }} · {{ search.size }} traveler(s) · {{ search.num_rooms }} room(s) · {{ search.purpose }}</p>
 </section>
 
 <form method="POST" action="{{ url_for('plan') }}">
@@ -29,6 +29,33 @@
       {% endfor %}
     {% else %}
       <p class="meta">No transport options found for this destination.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Add a rental car at {{ dest.city }} (optional)</h2>
+    <p class="meta">Picked up at the destination. Skip if you don't need one.</p>
+    <div class="option">
+      <label>
+        <input type="radio" name="car_rental_id" value="0" checked>
+        <div style="flex: 1;"><strong>No rental car</strong></div>
+        <span class="price">&mdash;</span>
+      </label>
+    </div>
+    {% for c in car_rentals %}
+      <div class="option">
+        <label>
+          <input type="radio" name="car_rental_id" value="{{ c.transportation_id }}">
+          <div style="flex: 1;">
+            <div><strong>{{ c.car_type }}</strong> &middot; {{ c.rental_days }} day(s)</div>
+            <div class="meta">Pickup at {{ c.dest_city }}</div>
+          </div>
+          <span class="price">${{ "%.2f"|format(c.fare) }}</span>
+        </label>
+      </div>
+    {% endfor %}
+    {% if not car_rentals %}
+      <p class="meta">No rental cars available at this destination.</p>
     {% endif %}
   </section>
 

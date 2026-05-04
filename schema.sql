@@ -65,7 +65,8 @@ CREATE TABLE transportation (
     CONSTRAINT fk_trans_dest   FOREIGN KEY (destination_location_id) REFERENCES location(location_id),
     CONSTRAINT chk_trans_type  CHECK (type IN ('Flight', 'Cruise', 'CarRental', 'Bus')),
     CONSTRAINT chk_trans_fare  CHECK (fare >= 0),
-    CONSTRAINT chk_trans_route CHECK (source_location_id <> destination_location_id),
+    CONSTRAINT chk_trans_route CHECK (
+        type = 'CarRental' OR source_location_id <> destination_location_id),
     CONSTRAINT chk_trans_flight_cols CHECK (
         type <> 'Flight' OR (carrier IS NOT NULL AND flight_number IS NOT NULL)),
     CONSTRAINT chk_trans_cruise_cols CHECK (

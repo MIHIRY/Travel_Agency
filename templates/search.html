@@ -8,21 +8,21 @@
 
 <section class="card">
   <h2>Start with the essentials</h2>
-  <form method="POST">
+  <form method="POST" id="search-form">
     <div class="grid grid-2">
       <div>
         <label>From</label>
-        <select name="source_id" required>
+        <select name="source_id" id="source_id" required>
           {% for loc in locations %}
-            <option value="{{ loc.location_id }}">{{ loc.city }}{% if loc.country %}, {{ loc.country }}{% endif %}</option>
+            <option value="{{ loc.location_id }}" {% if loop.first %}selected{% endif %}>{{ loc.city }}{% if loc.country %}, {{ loc.country }}{% endif %}</option>
           {% endfor %}
         </select>
       </div>
       <div>
         <label>To</label>
-        <select name="dest_id" required>
+        <select name="dest_id" id="dest_id" required>
           {% for loc in locations %}
-            <option value="{{ loc.location_id }}">{{ loc.city }}{% if loc.country %}, {{ loc.country }}{% endif %}</option>
+            <option value="{{ loc.location_id }}" {% if loop.index == 2 %}selected{% endif %}>{{ loc.city }}{% if loc.country %}, {{ loc.country }}{% endif %}</option>
           {% endfor %}
         </select>
       </div>
@@ -37,10 +37,14 @@
         <input type="date" name="end_date" required>
       </div>
     </div>
-    <div class="grid grid-2">
+    <div class="grid grid-3">
       <div>
         <label>Travelers</label>
         <input type="number" name="size" min="1" max="20" value="2" required>
+      </div>
+      <div>
+        <label>Rooms</label>
+        <input type="number" name="num_rooms" min="1" max="20" value="1" required>
       </div>
       <div>
         <label>Trip purpose</label>
@@ -59,4 +63,17 @@
     </div>
   </form>
 </section>
+<script>
+  (function () {
+    const form = document.getElementById('search-form');
+    const src  = document.getElementById('source_id');
+    const dst  = document.getElementById('dest_id');
+    form.addEventListener('submit', function (e) {
+      if (src.value === dst.value) {
+        e.preventDefault();
+        alert('Source and destination must be different cities.');
+      }
+    });
+  })();
+</script>
 {% endblock %}

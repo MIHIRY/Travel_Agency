@@ -1,12 +1,11 @@
--- =============================================================================
+
 -- ISE 503 Project 3 - 10 Complex Queries
 -- Each query labeled with the SQL concept it demonstrates.
--- =============================================================================
 
--- -----------------------------------------------------------------------------
+
+
 -- Q1. Top 5 destinations by total revenue
--- Concepts: 4-table join, GROUP BY, ORDER BY, LIMIT, SUM
--- -----------------------------------------------------------------------------
+
 SELECT  l.city,
         l.country,
         COUNT(DISTINCT tg.group_id) AS total_trips,
@@ -19,10 +18,7 @@ ORDER BY total_revenue DESC
 LIMIT 5;
 
 
--- -----------------------------------------------------------------------------
 -- Q2. Passengers who have booked more than 2 trips, with their total spend
--- Concepts: aggregation, HAVING, multi-table join through junction
--- -----------------------------------------------------------------------------
 SELECT  pas.passenger_id,
         pas.name,
         COUNT(DISTINCT gp.group_id) AS trip_count,
@@ -35,10 +31,7 @@ HAVING  COUNT(DISTINCT gp.group_id) > 2
 ORDER BY total_spent DESC;
 
 
--- -----------------------------------------------------------------------------
 -- Q3. Average rating per accommodation, only those with 3+ reviews
--- Concepts: LEFT JOIN, aggregation, HAVING, ROUND
--- -----------------------------------------------------------------------------
 SELECT  a.accommodation_id,
         a.name,
         a.type,
@@ -53,12 +46,8 @@ HAVING  COUNT(r.review_id) >= 3
 ORDER BY avg_rating DESC;
 
 
--- -----------------------------------------------------------------------------
 -- Q4. Employee org chart - supervisor hierarchy
--- Concepts: RECURSIVE CTE, self-join
--- -----------------------------------------------------------------------------
 WITH RECURSIVE org_chart AS (
-    -- Anchor: top-level employees (no supervisor)
     SELECT  employee_id, name, role, supervisor_id, 1 AS level,
         name::text AS path
     FROM    employee
@@ -66,7 +55,6 @@ WITH RECURSIVE org_chart AS (
 
     UNION ALL
 
-    -- Recursive: each employee under their supervisor
     SELECT  e.employee_id, e.name, e.role, e.supervisor_id, oc.level + 1,
             oc.path || ' > ' || e.name::text
     FROM    employee   e
@@ -76,11 +64,7 @@ SELECT  level, employee_id, name, role, path
 FROM    org_chart
 ORDER BY level, name;
 
-
--- -----------------------------------------------------------------------------
 -- Q5. Most popular activity type per destination country
--- Concepts: window function (ROW_NUMBER), partitioning, subquery
--- -----------------------------------------------------------------------------
 WITH activity_counts AS (
     SELECT  l.country,
             a.type           AS activity_type,
@@ -98,10 +82,7 @@ WHERE   rnk = 1
 ORDER BY country;
 
 
--- -----------------------------------------------------------------------------
 -- Q6. Trip groups whose total payments DON'T cover their accommodation cost
--- Concepts: subqueries, set comparison, calculated columns
--- -----------------------------------------------------------------------------
 SELECT  tg.group_id,
         tg.purpose,
         tg.start_date,
@@ -126,10 +107,7 @@ WHERE accom_cost.total_cost > COALESCE(pay.total_paid, 0)
 ORDER BY shortfall DESC;
 
 
--- -----------------------------------------------------------------------------
 -- Q7. Passengers who reviewed both accommodation AND transportation
--- Concepts: INTERSECT (set operation)
--- -----------------------------------------------------------------------------
 SELECT pas.passenger_id, pas.name, pas.email
 FROM   passenger pas
 WHERE  pas.passenger_id IN (
@@ -140,10 +118,7 @@ WHERE  pas.passenger_id IN (
 ORDER BY pas.name;
 
 
--- -----------------------------------------------------------------------------
 -- Q8. Monthly revenue trend with running total
--- Concepts: DATE_TRUNC, window function (SUM OVER)
--- -----------------------------------------------------------------------------
 SELECT  DATE_TRUNC('month', payment_date)::date AS month,
         SUM(amount)                              AS monthly_revenue,
         SUM(SUM(amount)) OVER (
@@ -154,11 +129,7 @@ GROUP BY DATE_TRUNC('month', payment_date)
 ORDER BY month;
 
 
--- -----------------------------------------------------------------------------
 -- Q9. Most-flown routes (Flight only) with average fare
--- Concepts: WHERE on type discriminator, self-aliased location join (twice),
---           grouping
--- -----------------------------------------------------------------------------
 SELECT  ls.city || ', ' || ls.country AS source,
         ld.city || ', ' || ld.country AS destination,
         COUNT(*)                       AS num_flights,
@@ -171,10 +142,7 @@ GROUP BY ls.city, ls.country, ld.city, ld.country
 ORDER BY num_flights DESC, avg_fare ASC;
 
 
--- -----------------------------------------------------------------------------
 -- Q10. Full passenger itinerary for a specific trip group (use any group_id)
--- Concepts: 6-table join, string aggregation, real-world reporting query
--- -----------------------------------------------------------------------------
 SELECT  tg.group_id,
         tg.purpose,
         tg.start_date,

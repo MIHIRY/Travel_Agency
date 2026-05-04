@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Reviews - Travel Agency{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Leave a review</h2>
+  <p class="meta">Reviews are open for trips that have already ended.</p>
+  <form method="GET">
+    <label>Your email</label>
+    <input type="email" name="email" value="{{ email }}" placeholder="you@example.com" required>
+    <div style="margin-top: 1rem; text-align: right;">
+      <button type="submit">Find my completed trips</button>
+    </div>
+  </form>
+</section>
+
+{% if email %}
+  <section class="card">
+    <h2>Trips eligible for review</h2>
+    {% if trips %}
+      <table>
+        <tr><th>Trip ID</th><th>Destination</th><th>Dates</th><th></th></tr>
+        {% for t in trips %}
+          <tr>
+            <td>#{{ t.group_id }}</td>
+            <td>{{ t.destination }}</td>
+            <td>{{ t.start_date }} to {{ t.end_date }}</td>
+            <td><a class="btn" href="{{ url_for('review_new', group_id=t.group_id, email=email) }}">Review</a></td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="meta">No completed trips found for {{ email }}.</p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

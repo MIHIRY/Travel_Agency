@@ -13,10 +13,18 @@
     </div>
   {% endif %}
 
+  {% if summary.car_rental %}
+    <h3 style="margin-top: 1.2rem;">Rental car</h3>
+    <div style="display:flex; justify-content:space-between;">
+      <p>{{ summary.car_rental.car_type }} &mdash; {{ summary.car_rental.rental_days }} day(s) at {{ summary.car_rental.dest_city }}</p>
+      <p><strong>${{ "%.2f"|format(summary.car_cost) }}</strong></p>
+    </div>
+  {% endif %}
+
   {% if summary.hotel %}
     <h3 style="margin-top: 1.2rem;">Stay</h3>
     <div style="display:flex; justify-content:space-between;">
-      <p>{{ summary.hotel.name }} ({{ summary.hotel.type }}) &mdash; ${{ "%.2f"|format(summary.hotel.rate_per_night) }}/night{% if summary.hotel.discount_pct %} &minus; {{ summary.hotel.discount_pct }}% off{% endif %} &times; {{ summary.nights }} night(s)</p>
+      <p>{{ summary.hotel.name }} ({{ summary.hotel.type }}) &mdash; ${{ "%.2f"|format(summary.hotel.rate_per_night) }}/night{% if summary.hotel.discount_pct %} &minus; {{ summary.hotel.discount_pct }}% off{% endif %} &times; {{ summary.nights }} night(s) &times; {{ summary.num_rooms }} room(s)</p>
       <p><strong>${{ "%.2f"|format(summary.hotel_cost) }}</strong></p>
     </div>
   {% endif %}
@@ -34,7 +42,7 @@
   <hr style="margin: 1.4rem 0; border-color: var(--border);">
   <div style="display:flex; justify-content:space-between; font-size: 1.1rem;">
     <span>Total</span>
-    <strong style="color: var(--accent-teal);">${{ "%.2f"|format(summary.total) }}</strong>
+    <strong style="color: var(--accent-2);">${{ "%.2f"|format(summary.total) }}</strong>
   </div>
 </section>
 
