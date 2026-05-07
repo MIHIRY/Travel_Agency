@@ -34,6 +34,48 @@
         {% if row_count is not none %} ({{ row_count }} total){% endif %}.
     </p>
 
+    {% if schema_columns %}
+    <div style="overflow-x: auto; margin-top: 1rem;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Column</th>
+                    <th>Type</th>
+                    <th>Nullable</th>
+                    <th>Constraints</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in schema_columns %}
+                <tr>
+                    <td><strong>{{ c.name }}</strong></td>
+                    <td>{{ c.type }}</td>
+                    <td>{{ "YES" if c.nullable else "NO" }}</td>
+                    <td>
+                        {% if c.is_pk %}
+                            <strong>PK</strong>
+                        {% endif %}
+
+                        {% if c.fk_refs %}
+                            {% if c.is_pk %} · {% endif %}
+                            <strong>FK</strong>
+                            {% for ref in c.fk_refs %}
+                                {% if not loop.first %}, {% endif %}
+                                {{ ref.table }}.{{ ref.column }}
+                            {% endfor %}
+                        {% endif %}
+
+                        {% if not c.is_pk and not c.fk_refs %}
+                            <span class="meta">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
     {% if not columns %}
     <p class="meta">No columns found for this table.</p>
     {% else %}

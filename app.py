@@ -753,18 +753,18 @@ def data_browser():
 
     selected_table = (request.args.get("table") or "").strip()
     if not selected_table and tables:
-        selected_table = "location"
-        if selected_table not in tables:
-            selected_table = tables[0]
+        selected_table = "location" if "location" in tables else tables[0]
 
     columns = []
     rows = []
     row_count = None
+    schema_columns = []
 
     if selected_table:
         if selected_table not in tables:
             flash("Unknown table.", "error")
             selected_table = tables[0] if tables else ""
+
         if selected_table:
             cur.execute(
                 """
@@ -777,6 +777,71 @@ def data_browser():
                 (selected_table,),
             )
             columns = [r["column_name"] for r in cur.fetchall()]
+
+            cur.execute(
+                """
+                SELECT kcu.column_name
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.key_column_usage kcu
+                  ON tc.constraint_name = kcu.constraint_name
+                 AND tc.table_schema = kcu.table_schema
+                WHERE tc.table_schema = 'public'
+                  AND tc.table_name = %s
+                  AND tc.constraint_type = 'PRIMARY KEY'
+                ORDER BY kcu.ordinal_position;
+                """,
+                (selected_table,),
+            )
+            pk_cols = {r["column_name"] for r in cur.fetchall()}
+
+            cur.execute(
+                """
+                SELECT kcu.column_name,
+                       ccu.table_name  AS foreign_table,
+                       ccu.column_name AS foreign_column
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.key_column_usage kcu
+                  ON tc.constraint_name = kcu.constraint_name
+                 AND tc.table_schema = kcu.table_schema
+                JOIN information_schema.referential_constraints rc
+                  ON tc.constraint_name = rc.constraint_name
+                 AND tc.table_schema = rc.constraint_schema
+                JOIN information_schema.constraint_column_usage ccu
+                  ON rc.unique_constraint_name = ccu.constraint_name
+                 AND rc.unique_constraint_schema = ccu.constraint_schema
+                WHERE tc.table_schema = 'public'
+                  AND tc.table_name = %s
+                  AND tc.constraint_type = 'FOREIGN KEY'
+                ORDER BY kcu.ordinal_position;
+                """,
+                (selected_table,),
+            )
+            fk_map = {}
+            for r in cur.fetchall():
+                fk_map.setdefault(r["column_name"], []).append(
+                    {"table": r["foreign_table"], "column": r["foreign_column"]}
+                )
+
+            cur.execute(
+                """
+                SELECT column_name, data_type, is_nullable
+                FROM information_schema.columns
+                WHERE table_schema = 'public'
+                  AND table_name = %s
+                ORDER BY ordinal_position;
+                """,
+                (selected_table,),
+            )
+            schema_columns = [
+                {
+                    "name": r["column_name"],
+                    "type": r["data_type"],
+                    "nullable": (r["is_nullable"] == "YES"),
+                    "is_pk": (r["column_name"] in pk_cols),
+                    "fk_refs": fk_map.get(r["column_name"], []),
+                }
+                for r in cur.fetchall()
+            ]
 
             cur.execute(
                 sql.SQL("SELECT COUNT(*) AS count FROM {};").format(
@@ -802,6 +867,7 @@ def data_browser():
         columns=columns,
         rows=rows,
         row_count=row_count,
+        schema_columns=schema_columns,
     )
 
 
