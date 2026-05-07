@@ -18,6 +18,7 @@ trips dated after are eligible for the /browse search demo.
 """
 
 import random
+import os
 import sys
 from collections import defaultdict
 from datetime import date, datetime, timedelta
@@ -27,11 +28,11 @@ from faker import Faker
 
 # ----- DB CONFIG -----
 DB_CONFIG = {
-    "dbname": "travel_agency",
-    "user": "postgres",
-    "password": "postgres",
-    "host": "localhost",
-    "port": 5432,
+    "dbname": os.getenv("TRAVEL_DB_NAME", "travel_agency"),
+    "user": os.getenv("TRAVEL_DB_USER", "postgres"),
+    "password": os.getenv("TRAVEL_DB_PASSWORD", "postgres"),
+    "host": os.getenv("TRAVEL_DB_HOST", "localhost"),
+    "port": int(os.getenv("TRAVEL_DB_PORT", "5432")),
 }
 
 # ----- DEMO CONSTANTS -----

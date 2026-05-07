@@ -125,7 +125,15 @@ psql -U postgres -d travel_agency -c "SELECT version();"
 
 ### 3. Configure the connection
 
-The connection is set in both `app.py` and `seed_data.py`. The defaults work out of the box if you used `postgres` as the username and password during installation:
+The connection is set in `app.py`, `seed_data.py`, and `validate_data.py`. By default they use the values shown below, but you can override them with environment variables (recommended so you don't hardcode a local password in the repo):
+
+- `TRAVEL_DB_NAME` (default: `travel_agency`)
+- `TRAVEL_DB_USER` (default: `postgres`)
+- `TRAVEL_DB_PASSWORD` (default: `postgres`)
+- `TRAVEL_DB_HOST` (default: `localhost`)
+- `TRAVEL_DB_PORT` (default: `5432`)
+
+Defaults if you don't set env vars:
 
 ```python
 DB_CONFIG = {
@@ -137,7 +145,10 @@ DB_CONFIG = {
 }
 ```
 
-If your password differs, update the `password` field in both files before proceeding.
+If your local Postgres password differs, either:
+
+- export `TRAVEL_DB_PASSWORD` before running, or
+- update the `password` field above.
 
 ---
 

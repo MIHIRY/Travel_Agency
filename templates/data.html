@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Data — Travel Agency{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Database Tables</h1>
+    <p>Browse which backend tables exist and preview a few rows (read-only).</p>
+</section>
+
+<section class="card">
+    <h2>Table Preview</h2>
+
+    {% if not tables %}
+    <p class="meta">No tables found in the public schema.</p>
+    {% else %}
+    <form method="get" class="grid grid-2" style="align-items: end;">
+        <div>
+            <label for="table">Choose a table</label>
+            <select id="table" name="table">
+                {% for t in tables %}
+                <option value="{{ t }}" {% if t==selected_table %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <button type="submit">Load</button>
+        </div>
+    </form>
+
+    {% if selected_table %}
+    <p class="meta" style="margin-top: 1rem;">
+        Showing first 25 rows from <strong>{{ selected_table }}</strong>
+        {% if row_count is not none %} ({{ row_count }} total){% endif %}.
+    </p>
+
+    {% if not columns %}
+    <p class="meta">No columns found for this table.</p>
+    {% else %}
+    <div style="overflow-x: auto; margin-top: 1rem;">
+        <table>
+            <thead>
+                <tr>
+                    {% for col in columns %}
+                    <th>{{ col }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% if rows %}
+                {% for row in rows %}
+                <tr>
+                    {% for col in columns %}
+                    <td>{{ row[col] }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+                {% else %}
+                <tr>
+                    <td colspan="{{ columns|length }}" class="meta">No rows found.</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% endif %}
+</section>
+{% endblock %}

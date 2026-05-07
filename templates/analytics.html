@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics — Travel Agency{% endblock %}
+
+{% block content %}
+<style>
+    details.sql-details summary {
+        cursor: pointer;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    details.sql-details summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .sql-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.35rem 0.8rem;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: #fff;
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 0.85rem;
+        white-space: nowrap;
+        user-select: none;
+    }
+
+    .sql-block {
+        margin-top: 0.75rem;
+        padding: 0.9rem;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        background: #fffdf8;
+        overflow-x: auto;
+        font-size: 0.9rem;
+        line-height: 1.5;
+    }
+
+    .sql-block code {
+        white-space: pre;
+    }
+</style>
+
+<section class="hero">
+    <h1>Analytics</h1>
+    <p>Run the 10 complex SQL queries from <strong>queries.sql</strong> with a single click.</p>
+</section>
+
+<section class="card">
+    <h2>Complex Queries</h2>
+
+    {% if not queries %}
+    <p class="meta">No queries found. Check that <strong>queries.sql</strong> exists and contains Q1..Q10 headers.</p>
+    {% else %}
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 90px;">Query</th>
+                <th>Description</th>
+                <th style="width: 130px;"></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for q in queries %}
+            <tr>
+                <td><strong>Q{{ q.id }}</strong></td>
+                <td>
+                    <details class="sql-details">
+                        <summary>
+                            <span>{{ q.title }}</span>
+                            <span class="sql-pill">SQL</span>
+                        </summary>
+                        <pre class="sql-block"><code>{{ q.sql }}</code></pre>
+                    </details>
+                </td>
+                <td style="text-align: right;">
+                    <a class="btn" href="{{ url_for('analytics', q=q.id) }}">Run</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</section>
+
+{% if result %}
+<section class="card">
+    <h2>Results: Q{{ result.id }}</h2>
+    <p class="meta">{{ result.title }} — {{ result.row_count }} row(s)</p>
+
+    {% if not result.columns %}
+    <p class="meta">No columns returned.</p>
+    {% else %}
+    <div style="overflow-x: auto; margin-top: 1rem;">
+        <table>
+            <thead>
+                <tr>
+                    {% for col in result.columns %}
+                    <th>{{ col }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% if result.rows %}
+                {% for row in result.rows %}
+                <tr>
+                    {% for col in result.columns %}
+                    <td>{{ row[col] }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+                {% else %}
+                <tr>
+                    <td colspan="{{ result.columns|length }}" class="meta">No rows found.</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}

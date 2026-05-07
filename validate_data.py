@@ -14,16 +14,17 @@ Run standalone:
     python validate_data.py
 """
 
+import os
 import sys
 import psycopg2
 from psycopg2.extras import RealDictCursor
 
 DB_CONFIG = {
-    "dbname": "travel_agency",
-    "user": "postgres",
-    "password": "postgres",
-    "host": "localhost",
-    "port": 5432,
+    "dbname": os.getenv("TRAVEL_DB_NAME", "travel_agency"),
+    "user": os.getenv("TRAVEL_DB_USER", "postgres"),
+    "password": os.getenv("TRAVEL_DB_PASSWORD", "postgres"),
+    "host": os.getenv("TRAVEL_DB_HOST", "localhost"),
+    "port": int(os.getenv("TRAVEL_DB_PORT", "5432")),
 }
 
 # Demo "today" — must match seed_data.py

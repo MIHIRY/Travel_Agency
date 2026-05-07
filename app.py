@@ -10,18 +10,20 @@ Pages:
   /confirm      Enter passenger info and confirm the booking (multi-table txn)
   /my-bookings  Look up bookings by passenger email
 """
+import os
 import re
 from datetime import date, timedelta
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 import psycopg2
+from psycopg2 import sql
 from psycopg2.extras import RealDictCursor
 
 DB_CONFIG = {
-    "dbname": "travel_agency",
-    "user": "postgres",
-    "password": "postgres",
-    "host": "localhost",
-    "port": 5432,
+    "dbname": os.getenv("TRAVEL_DB_NAME", "travel_agency"),
+    "user": os.getenv("TRAVEL_DB_USER", "postgres"),
+    "password": os.getenv("TRAVEL_DB_PASSWORD", "postgres"),
+    "host": os.getenv("TRAVEL_DB_HOST", "localhost"),
+    "port": int(os.getenv("TRAVEL_DB_PORT", "5432")),
 }
 
 app = Flask(__name__)
@@ -30,6 +32,50 @@ app.secret_key = "ise503-demo-secret-key"
 
 def get_conn():
     return psycopg2.connect(**DB_CONFIG, cursor_factory=RealDictCursor)
+
+
+def load_complex_queries():
+    """Load Q1..Q10 queries from queries.sql.
+
+    Expected format:
+        -- Q1. Title
+        <SQL...>
+    """
+    queries_path = os.path.join(os.path.dirname(__file__), "queries.sql")
+    with open(queries_path, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+
+    queries = {}
+    current_id = None
+    current_title = None
+    buffer = []
+
+    q_header = re.compile(r"^\s*--\s*Q(\d+)\.\s*(.+?)\s*$")
+
+    def flush():
+        nonlocal current_id, current_title, buffer
+        if current_id is None:
+            return
+        sql_text = "".join(buffer).strip()
+        if sql_text:
+            queries[int(current_id)] = {"title": current_title, "sql": sql_text}
+        current_id = None
+        current_title = None
+        buffer = []
+
+    for line in lines:
+        m = q_header.match(line)
+        if m:
+            flush()
+            current_id = m.group(1)
+            current_title = m.group(2)
+            continue
+
+        if current_id is not None:
+            buffer.append(line)
+
+    flush()
+    return queries
 
 
 @app.route("/", methods=["GET", "POST"])
@@ -686,6 +732,125 @@ def review_new(group_id):
     return render_template(
         "review_new.html", trip=trip, email=email,
         accoms=accoms, transports=transports,
+    )
+
+
+@app.route("/data")
+def data_browser():
+    conn = get_conn()
+    cur = conn.cursor()
+
+    cur.execute(
+        """
+        SELECT table_name
+        FROM information_schema.tables
+        WHERE table_schema = 'public'
+          AND table_type = 'BASE TABLE'
+        ORDER BY table_name;
+        """
+    )
+    tables = [row["table_name"] for row in cur.fetchall()]
+
+    selected_table = (request.args.get("table") or "").strip()
+    if not selected_table and tables:
+        selected_table = "location"
+        if selected_table not in tables:
+            selected_table = tables[0]
+
+    columns = []
+    rows = []
+    row_count = None
+
+    if selected_table:
+        if selected_table not in tables:
+            flash("Unknown table.", "error")
+            selected_table = tables[0] if tables else ""
+        if selected_table:
+            cur.execute(
+                """
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_schema = 'public'
+                  AND table_name = %s
+                ORDER BY ordinal_position;
+                """,
+                (selected_table,),
+            )
+            columns = [r["column_name"] for r in cur.fetchall()]
+
+            cur.execute(
+                sql.SQL("SELECT COUNT(*) AS count FROM {};").format(
+                    sql.Identifier(selected_table)
+                )
+            )
+            row_count = cur.fetchone()["count"]
+
+            cur.execute(
+                sql.SQL("SELECT * FROM {} LIMIT 25;").format(
+                    sql.Identifier(selected_table)
+                )
+            )
+            rows = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    return render_template(
+        "data.html",
+        tables=tables,
+        selected_table=selected_table,
+        columns=columns,
+        rows=rows,
+        row_count=row_count,
+    )
+
+
+@app.route("/analytics")
+def analytics():
+    queries = load_complex_queries()
+    selected_raw = (request.args.get("q") or "").strip()
+
+    selected_id = None
+    if selected_raw:
+        try:
+            selected_id = int(selected_raw)
+        except ValueError:
+            selected_id = None
+
+    result = None
+    if selected_id is not None:
+        if selected_id not in queries:
+            flash("Unknown query selection.", "error")
+        else:
+            conn = get_conn()
+            cur = conn.cursor()
+            try:
+                cur.execute(queries[selected_id]["sql"])
+                rows = cur.fetchall()
+                columns = [d.name for d in cur.description] if cur.description else []
+                result = {
+                    "id": selected_id,
+                    "title": queries[selected_id]["title"],
+                    "columns": columns,
+                    "rows": rows,
+                    "row_count": len(rows),
+                }
+            except Exception as e:
+                flash(f"Query failed: {e}", "error")
+            finally:
+                cur.close()
+                conn.close()
+
+    ordered_queries = [
+        {"id": qid, "title": q["title"], "sql": q["sql"]}
+        for qid, q in sorted(queries.items(), key=lambda x: x[0])
+    ]
+
+    return render_template(
+        "analytics.html",
+        queries=ordered_queries,
+        selected_id=selected_id,
+        result=result,
     )
 
 
