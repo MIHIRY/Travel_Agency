@@ -53,20 +53,20 @@
                     <td>{{ "YES" if c.nullable else "NO" }}</td>
                     <td>
                         {% if c.is_pk %}
-                            <strong>PK</strong>
+                        <strong>PK</strong>
                         {% endif %}
 
                         {% if c.fk_refs %}
-                            {% if c.is_pk %} · {% endif %}
-                            <strong>FK</strong>
-                            {% for ref in c.fk_refs %}
-                                {% if not loop.first %}, {% endif %}
-                                {{ ref.table }}.{{ ref.column }}
-                            {% endfor %}
+                        {% if c.is_pk %} · {% endif %}
+                        <strong>FK</strong>
+                        {% for ref in c.fk_refs %}
+                        {% if not loop.first %}, {% endif %}
+                        {{ ref.table }}.{{ ref.column }}
+                        {% endfor %}
                         {% endif %}
 
                         {% if not c.is_pk and not c.fk_refs %}
-                            <span class="meta">—</span>
+                        <span class="meta">—</span>
                         {% endif %}
                     </td>
                 </tr>

@@ -1016,12 +1016,24 @@ def seed_payments(cur):
 # SEED: REVIEWS  (only for completed trips; ~60% coverage)
 # ============================================================================
 def seed_reviews(cur):
-    cur.execute("""
-        SELECT tg.group_id
+    """Seed reviews for completed trips.
+
+    Goal: generate 50+ reviews for demo, while staying valid under the
+    validator rules (passenger must be on a completed trip that includes the
+    reviewed accommodation/transportation).
+    """
+    target_review_count = 50
+
+    cur.execute(
+        """
+        SELECT tg.group_id, tg.end_date
         FROM   trip_group tg
         WHERE  tg.end_date < %s;
-    """, (DEMO_TODAY,))
-    completed_gids = [r[0] for r in cur.fetchall()]
+        """,
+        (DEMO_TODAY,),
+    )
+    completed = cur.fetchall()
+    completed_gids = [r[0] for r in completed]
 
     positive = [
         "Absolutely loved it — exceeded all expectations.",
@@ -1041,16 +1053,17 @@ def seed_reviews(cur):
         "Would not recommend, many issues throughout.",
         "Poor quality for the price paid.",
     ]
+
     def review_text(r):
-        if r >= 4: return random.choice(positive)
-        if r == 3: return random.choice(mixed)
+        if r >= 4:
+            return random.choice(positive)
+        if r == 3:
+            return random.choice(mixed)
         return random.choice(negative)
 
-    rows = []
-    for gid in completed_gids:
-        if random.random() > 0.60:
-            continue
-        # Pick a passenger who was actually on this trip
+    # Precompute eligible pools per completed trip.
+    eligible = []
+    for gid, end_date in completed:
         cur.execute(
             "SELECT passenger_id FROM group_passenger WHERE group_id = %s;",
             (gid,),
@@ -1059,7 +1072,6 @@ def seed_reviews(cur):
         if not pax_pool:
             continue
 
-        # Decide accommodation review or transport review
         cur.execute(
             "SELECT accommodation_id FROM group_accommodation WHERE group_id = %s;",
             (gid,),
@@ -1071,27 +1083,51 @@ def seed_reviews(cur):
         )
         transports = [r[0] for r in cur.fetchall()]
 
-        targets = []
-        if accoms:     targets.append(("accom", random.choice(accoms)))
-        if transports: targets.append(("trans", random.choice(transports)))
+        targets = [("accom", aid) for aid in accoms] + [("trans", tid) for tid in transports]
         if not targets:
             continue
 
-        # ~50% of reviewed trips get both an accommodation AND a transport review
-        chosen_targets = targets if random.random() < 0.5 and len(targets) > 1 else [random.choice(targets)]
-        for kind, target_id in chosen_targets:
-            pax = random.choice(pax_pool)
-            cur.execute("SELECT end_date FROM trip_group WHERE group_id = %s;", (gid,))
-            ed = cur.fetchone()[0]
-            review_date = ed + timedelta(days=random.randint(1, 21))
-            if review_date >= DEMO_TODAY:
-                review_date = DEMO_TODAY - timedelta(days=1)
-            rating = random.choices([1, 2, 3, 4, 5], weights=[5, 8, 17, 35, 35])[0]
-            rows.append((
-                pax, rating, review_text(rating), review_date,
+        eligible.append({
+            "gid": gid,
+            "end_date": end_date,
+            "pax": pax_pool,
+            "targets": targets,
+        })
+
+    rows = []
+    seen = set()  # (passenger_id, kind, target_id)
+    max_attempts = target_review_count * 80
+    attempts = 0
+
+    while len(rows) < target_review_count and attempts < max_attempts and eligible:
+        attempts += 1
+        trip = random.choice(eligible)
+        pax = random.choice(trip["pax"])
+        kind, target_id = random.choice(trip["targets"])
+
+        key = (pax, kind, target_id)
+        if key in seen:
+            continue
+
+        review_date = trip["end_date"] + timedelta(days=random.randint(1, 21))
+        if review_date >= DEMO_TODAY:
+            review_date = DEMO_TODAY - timedelta(days=1)
+
+        rating = random.choices([1, 2, 3, 4, 5], weights=[5, 8, 17, 35, 35])[0]
+        rows.append(
+            (
+                pax,
+                rating,
+                review_text(rating),
+                review_date,
                 target_id if kind == "accom" else None,
                 target_id if kind == "trans" else None,
-            ))
+            )
+        )
+        seen.add(key)
+
+    if len(rows) < target_review_count:
+        print(f"  WARN only generated {len(rows)} reviews (target was {target_review_count})")
 
     cur.executemany(
         "INSERT INTO review (passenger_id, rating, review_text, review_date, "
